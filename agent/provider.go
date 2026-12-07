@@ -155,7 +155,9 @@ const (
 // forcing our base-URL/key defaults so an empty key never falls back to
 // OpenAI's public endpoint).
 const FormatOllama llm.Format = "ollama"
+const FormatCodex llm.Format = "codex"
 const FormatBedrockGateway llm.Format = "bedrock-gateway"
+const DefaultCodexBaseURL = "http://host.docker.internal:18890"
 
 // DefaultOllamaBaseURL is the base of Ollama's OpenAI-compatible endpoint the
 // provider appends /chat/completions to. Must never end up empty: with an
@@ -187,7 +189,7 @@ func normalizeOllamaBaseURL(raw string) string {
 
 // NeedsAPIKey reports whether this provider format requires an API key to be
 // usable. Ollama (local server) is keyless; every cloud format needs one.
-func (c Config) NeedsAPIKey() bool { return c.Format != FormatOllama }
+func (c Config) NeedsAPIKey() bool { return c.Format != FormatOllama && c.Format != FormatCodex }
 
 // CompactionWindow returns the model context window in TOKENS for compaction
 // thresholds, resolved from the user-configured size (ContextWindowK). 0/unset →
@@ -293,6 +295,15 @@ func FromEnv() (Config, bool) {
 		if c.Model == "" {
 			c.Model = "llama3.2"
 		}
+	case "codex":
+		c.Format = FormatCodex
+		c.APIKey = ""
+		if c.BaseURL == "" {
+			c.BaseURL = DefaultCodexBaseURL
+		}
+		if c.Model == "" {
+			c.Model = "gpt-6.1-terra"
+		}
 	case "bedrock-gateway":
 		c.Format = FormatBedrockGateway
 		c.APIKey = strings.TrimSpace(os.Getenv("ARTEX_LLM_API_KEY"))
@@ -351,6 +362,15 @@ func ConfigFrom(provider, model, baseURL, apiKey, proxy string) Config {
 		if c.Model == "" {
 			c.Model = "llama3.2"
 		}
+	case "codex":
+		c.Format = FormatCodex
+		c.APIKey = ""
+		if c.BaseURL == "" {
+			c.BaseURL = DefaultCodexBaseURL
+		}
+		if c.Model == "" {
+			c.Model = "gpt-6.1-terra"
+		}
 	case "bedrock-gateway":
 		c.Format = FormatBedrockGateway
 		// No public-provider defaults: an absent URL, model or token fails closed.
@@ -386,6 +406,8 @@ func (c Config) Provider() string {
 		return "openai-responses"
 	case FormatOllama:
 		return "ollama"
+	case FormatCodex:
+		return "codex"
 	case FormatBedrockGateway:
 		return "bedrock-gateway"
 	}
@@ -435,6 +457,9 @@ func (c Config) NewProvider() (llm.Provider, error) {
 		// leaves the configured origin so a 30x cannot replay them at another
 		// host; same-origin redirects still work.
 		client.CheckRedirect = sameOriginRedirect
+	}
+	if c.Format == FormatCodex {
+		return newCodexProvider(c, client)
 	}
 	wireFormat := c.Format
 	baseURL := c.BaseURL
