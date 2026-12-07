@@ -1,0 +1,48 @@
+services:
+  artex:
+    environment:
+      OPENAI_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+      ARTEX_CODEX_GATEWAY_TOKEN: ${ARTEX_CODEX_GATEWAY_TOKEN:-}
+    ports: !override
+      - "127.0.0.1:18787:8787"
+      - "127.0.0.1:18788:8788"
+    volumes: !override
+      - data:/app/data
+      - keys:/app/keys
+      - skills:/app/skills
+    networks:
+      - default
+      - runner-net
+      - egress-net
+  artex-runner:
+    volumes: !override
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/app/data
+      - audit:/app/data/egress-audit
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      egress-net:
+        ipv4_address: 10.247.62.10
+    restart: unless-stopped
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.247.61.0/28
+  runner-net:
+    ipam:
+      config:
+        - subnet: 10.247.61.16/28
+  egress-net:
+    ipam:
+      config:
+        - subnet: 10.247.62.0/24
+volumes:
+  data:
+  keys:
+  skills:
+  audit:

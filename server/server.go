@@ -1798,7 +1798,12 @@ func (s *Server) testLLM(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	// Keyless formats (Ollama) skip the key resolution entirely.
+	// Ollama does not require a key, but a saved local gateway may use one.
+	// Match the runtime path only when the test still targets the saved route.
+	if cfg.Format == agent.FormatOllama && cfg.APIKey == "" && stored != nil && sameLLMCredentialRoute(cfg, stored.Format, stored.BaseURL, stored.Proxy) {
+		cfg.APIKey = strings.TrimSpace(stored.APIKey)
+	}
+	// Keyless formats (Ollama) skip cloud-key resolution.
 	if cfg.NeedsAPIKey() {
 		// API key resolution precedence: form input > the named profile's stored key > the global config's key.
 		// A stored profile's key is never sent back to the browser, so the form is empty when testing a stored profile and the key comes from the DB.

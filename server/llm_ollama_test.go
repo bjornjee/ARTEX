@@ -99,6 +99,37 @@ func TestOllamaProviderWiresOpenAIProtocol(t *testing.T) {
 	}
 }
 
+func TestOllamaConnectionTestUsesStoredOptionalToken(t *testing.T) {
+	skipWithoutDSN(t)
+	m, err := NewManager(t.TempDir(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.Close() })
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
+	s.allowLoopbackModels = true
+	var gotAuth atomic.Value
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth.Store(r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"1","object":"chat.completion","model":"m","choices":[{"index":0,"message":{"role":"assistant","content":"OK"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}`))
+	}))
+	t.Cleanup(fake.Close)
+	pid, err := m.pg.SaveProfile(&db.LLMProfile{Name: "auth-ollama", Format: "ollama", Model: "m", BaseURL: fake.URL, APIKey: "local-token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = m.pg.Exec("DELETE FROM llm_profiles WHERE id=$1", pid) })
+	body, _ := json.Marshal(map[string]any{"profile_id": pid, "streaming": false})
+	rec := httptest.NewRecorder()
+	s.testLLM(rec, httptest.NewRequest(http.MethodPost, "/api/llm/test", bytes.NewReader(body)))
+	if got, _ := gotAuth.Load().(string); got != "Bearer local-token" {
+		t.Fatalf("Authorization = %q, want stored local token", got)
+	}
+}
+
 // A keyless Ollama profile must be usable end to end: stored round-trips,
 // loadProfileConfig accepts it, the task chain validates it, the failover pool
 // includes it, and the connection test completes against a fake Ollama.

@@ -635,8 +635,20 @@ runtime supports it.
 **LLM**: `export ANTHROPIC_API_KEY=sk-...` (or `OPENAI_API_KEY`), or configure it in the UI's
 "LLM Configuration" page, which can also add a local Ollama server as a keyless provider (format
 "Ollama", default base URL `http://127.0.0.1:11434/v1`). Optional:
-`ARTEX_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama | bedrock-gateway`), `ARTEX_LLM_MODEL`,
+`ARTEX_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama | codex | bedrock-gateway`), `ARTEX_LLM_MODEL`,
 `ARTEX_LLM_BASE_URL`, `ARTEX_LLM_PROXY`. The model list and the connection test only reach public addresses; to test a local server, add its exact `host:port` to `ARTEX_LLM_PRIVATE_ENDPOINTS` (comma-separated, for example `host.docker.internal:11434`).
+
+**Local Codex**: Codex is a separate provider choice beside Ollama. It uses the
+host's signed-in Codex CLI through `codex app-server`, without an OpenAI API key.
+Run `ARTEX_CODEX_GATEWAY_TOKEN=<local-random-token> go run ./cmd/codex-gateway`
+on the host. Pass that same token to the ARTEX container as
+`ARTEX_CODEX_GATEWAY_TOKEN`, and allow `host.docker.internal:18890` in
+`ARTEX_LLM_PRIVATE_ENDPOINTS`. In System → LLM, choose **Codex (local app-server)**,
+model `gpt-6.1-terra`, and base URL `http://host.docker.internal:18890`.
+The gateway listens on host loopback and accepts ARTEX's native message/tool
+format at `/v1/codex/completions`; it does not use Ollama or OpenAI Chat
+Completions. ARTEX still enforces task scope and executes approved tools in its
+sandbox. A model can still refuse a task based on its own policy.
 
 **Base URL gotcha**: for the Anthropic format, enter the host **without** `/v1` (for example
 `https://api.anthropic.com`); ARTEX appends `/v1/messages`. OpenAI-format providers append
