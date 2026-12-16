@@ -3,7 +3,6 @@ services:
     environment:
       OPENAI_API_KEY: ""
       ANTHROPIC_API_KEY: ""
-      ARTEX_CODEX_GATEWAY_TOKEN: ${ARTEX_CODEX_GATEWAY_TOKEN:-}
     ports: !override
       - "127.0.0.1:18787:8787"
       - "127.0.0.1:18788:8788"
@@ -11,6 +10,9 @@ services:
       - data:/app/data
       - keys:/app/keys
       - skills:/app/skills
+      - ${HOME}/.codex/auth.json:/run/artex-codex-host-auth.json:ro
+    tmpfs:
+      - /run/artex-codex:mode=0700
     networks:
       - default
       - runner-net

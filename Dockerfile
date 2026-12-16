@@ -298,6 +298,12 @@ RUN npm install -g "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" "@playwright/cli@
     && playwright install --with-deps chromium \
     && "$(npm root -g)/@playwright/mcp/node_modules/.bin/playwright-core" install chromium \
     && rm -rf /var/lib/apt/lists/*
+# Codex app-server runs as a local subprocess for the keyless Codex provider.
+# Pin the official CLI package to keep the protocol stable across image rebuilds.
+ARG CODEX_VERSION=0.165.0
+RUN --mount=type=cache,target=/root/.npm npm install -g "@openai/codex@${CODEX_VERSION}" \
+    && codex --version
+
 # Agent processes run as the executor with HOME and XDG_CACHE_HOME in the data
 # directory (server/execpriv_unix.go); the browsers installed above stay in root's
 # cache, which /root's 0711 lets the executor reach.

@@ -157,7 +157,6 @@ const (
 const FormatOllama llm.Format = "ollama"
 const FormatCodex llm.Format = "codex"
 const FormatBedrockGateway llm.Format = "bedrock-gateway"
-const DefaultCodexBaseURL = "http://host.docker.internal:18890"
 
 // DefaultOllamaBaseURL is the base of Ollama's OpenAI-compatible endpoint the
 // provider appends /chat/completions to. Must never end up empty: with an
@@ -298,11 +297,9 @@ func FromEnv() (Config, bool) {
 	case "codex":
 		c.Format = FormatCodex
 		c.APIKey = ""
-		if c.BaseURL == "" {
-			c.BaseURL = DefaultCodexBaseURL
-		}
+		c.BaseURL = ""
 		if c.Model == "" {
-			c.Model = "gpt-6.1-terra"
+			c.Model = "gpt-6-sol"
 		}
 	case "bedrock-gateway":
 		c.Format = FormatBedrockGateway
@@ -365,11 +362,9 @@ func ConfigFrom(provider, model, baseURL, apiKey, proxy string) Config {
 	case "codex":
 		c.Format = FormatCodex
 		c.APIKey = ""
-		if c.BaseURL == "" {
-			c.BaseURL = DefaultCodexBaseURL
-		}
+		c.BaseURL = ""
 		if c.Model == "" {
-			c.Model = "gpt-6.1-terra"
+			c.Model = "gpt-6-sol"
 		}
 	case "bedrock-gateway":
 		c.Format = FormatBedrockGateway
@@ -459,7 +454,7 @@ func (c Config) NewProvider() (llm.Provider, error) {
 		client.CheckRedirect = sameOriginRedirect
 	}
 	if c.Format == FormatCodex {
-		return newCodexProvider(c, client)
+		return newCodexProvider(c)
 	}
 	wireFormat := c.Format
 	baseURL := c.BaseURL
