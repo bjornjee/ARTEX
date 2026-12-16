@@ -85,7 +85,6 @@ const MAX_TOKENS_FIELD_HINTS: Record<string, string> = {
   codex: "Codex app-server does not use this field.",
 };
 const OLLAMA_DEFAULT_BASE_URL = "http://127.0.0.1:11434/v1";
-const CODEX_DEFAULT_BASE_URL = "http://host.docker.internal:18890";
 const EFFORT_LEVELS: { value: string; label: string }[] = [
   { value: NONE, label: t("Not sent (default)") },
   { value: "low", label: "low" },
@@ -357,7 +356,7 @@ function profileFormOf(profile: LLMProfile | null): ProfileForm {
     // UI-only preset, never stored: re-derived from the saved base URL when a profile reopens.
     compatPreset: openAICompatiblePresetSelected(profile?.format, profile?.base_url),
     model: profile?.model ?? "",
-    baseUrl: profile?.base_url ?? "",
+    baseUrl: profile?.format === "codex" ? "" : (profile?.base_url ?? ""),
     proxy: profile?.format === "codex" ? "" : (profile?.proxy ?? ""),
     apiKey: "",
     rps: String(profile?.rate_per_second ?? 0),
@@ -543,7 +542,7 @@ function ProfileSheet({
         name: name.trim(),
         format,
         model: model.trim(),
-        base_url: baseUrl.trim(),
+        base_url: format === "codex" ? "" : baseUrl.trim(),
         proxy: proxy.trim(),
         api_key: apiKey,
         rate_per_second: Number(rps) || 0,
@@ -593,8 +592,6 @@ function ProfileSheet({
     keyPlaceholder = t("optional — a local Ollama server runs keyless");
     keyLabel = t("API Key (optional for Ollama)");
     basePlaceholder = OLLAMA_DEFAULT_BASE_URL;
-  } else if (format === "codex") {
-    basePlaceholder = CODEX_DEFAULT_BASE_URL;
   } else if (format === "bedrock-gateway") {
     keyLabel = "Bearer token";
     basePlaceholder = "https://gateway.example.com/bedrock";
@@ -653,7 +650,7 @@ function ProfileSheet({
                     setField({
                       compatPreset: false,
                       format: "codex",
-                      baseUrl: CODEX_DEFAULT_BASE_URL,
+                      baseUrl: "",
                       proxy: "",
                       apiKey: "",
                       streaming: false,
@@ -689,9 +686,7 @@ function ProfileSheet({
               <Input
                 id="p-model"
                 className="font-mono"
-                placeholder={
-                  format === "ollama" ? "llama3.2" : format === "codex" ? "gpt-6.1-terra" : "claude-opus-4-8"
-                }
+                placeholder={format === "ollama" ? "llama3.2" : format === "codex" ? "gpt-6-sol" : "claude-opus-4-8"}
                 value={model}
                 onChange={(e) => setField({ model: e.target.value })}
               />
@@ -748,25 +743,27 @@ function ProfileSheet({
             </div>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="p-base-url">
-              {format === "bedrock-gateway" ? "Gateway base URL (required)" : t("Base URL (optional)")}
-            </Label>
-            <Input
-              id="p-base-url"
-              className="font-mono"
-              placeholder={basePlaceholder}
-              value={baseUrl}
-              onChange={(e) => setField({ baseUrl: e.target.value })}
-            />
-            {compatPreset && (
-              <p className="text-muted-foreground text-xs">
-                End the base URL at <code className="font-mono">/v1</code> — the provider appends{" "}
-                <code className="font-mono">/chat/completions</code> itself. A full endpoint URL is accepted and
-                trimmed. Left empty, this profile uses OpenAI&apos;s public endpoint rather than your own.
-              </p>
-            )}
-          </div>
+          {format !== "codex" && (
+            <div className="grid gap-2">
+              <Label htmlFor="p-base-url">
+                {format === "bedrock-gateway" ? "Gateway base URL (required)" : t("Base URL (optional)")}
+              </Label>
+              <Input
+                id="p-base-url"
+                className="font-mono"
+                placeholder={basePlaceholder}
+                value={baseUrl}
+                onChange={(e) => setField({ baseUrl: e.target.value })}
+              />
+              {compatPreset && (
+                <p className="text-muted-foreground text-xs">
+                  End the base URL at <code className="font-mono">/v1</code> — the provider appends{" "}
+                  <code className="font-mono">/chat/completions</code> itself. A full endpoint URL is accepted and
+                  trimmed. Left empty, this profile uses OpenAI&apos;s public endpoint rather than your own.
+                </p>
+              )}
+            </div>
+          )}
 
           {format === "bedrock-gateway" && (
             <div className="grid gap-2">
@@ -922,8 +919,8 @@ function ProfileSheet({
 
           {format === "codex" && (
             <p className="text-muted-foreground text-xs">
-              Uses the signed-in Codex app-server on this Mac. Set ARTEX_CODEX_GATEWAY_TOKEN in the ARTEX container
-              environment.
+              Runs the local Codex CLI through app-server stdio. For Docker, mount the signed-in Codex auth file into
+              the ARTEX service.
             </p>
           )}
           {format !== "codex" && (

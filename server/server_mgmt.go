@@ -2160,7 +2160,7 @@ func (s *Server) pgSaveProfile(w http.ResponseWriter, r *http.Request) {
 	p := body.LLMProfile
 	p.APIKey = body.APIKey
 	if p.Format == "codex" && strings.TrimSpace(p.APIKey) != "" {
-		writeErr(w, 400, "Codex uses ARTEX_CODEX_GATEWAY_TOKEN from the server environment, not a profile API key")
+		writeErr(w, 400, "Codex uses the local Codex CLI login, not a profile API key")
 		return
 	}
 	var stored *db.LLMProfile

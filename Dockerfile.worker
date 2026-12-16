@@ -32,6 +32,11 @@ RUN python3 -X pycache_prefix=/usr/local/lib/artex-pycache -m compileall -q -j0 
 COPY --from=wrap-build /out/artex-exec-wrap /usr/local/bin/artex-exec-wrap
 RUN chmod 0755 /usr/local/bin/artex-exec-wrap
 
+# Bundled skill references are read-only in the worker image; the service
+# container's skills volume is not mounted into isolated task workers.
+COPY skills/ /app/skills/
+RUN chmod -R a+rX /app/skills
+
 # Bundled ffuf wordlists: the agent runs in this image, not in the panel.
 COPY wordlists/ /opt/wordlists/
 RUN chmod -R a+rX /opt/wordlists

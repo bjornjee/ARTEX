@@ -17,6 +17,17 @@ cd "$(dirname "$0")" || exit 1
 BIN=./artex
 [ -x "$BIN" ] || { echo "[artex] executable $BIN not found" >&2; exit 1; }
 
+# The local Docker overlay mounts only the host's Codex login file. Copy it to
+# private tmpfs so the CLI can refresh its own token without changing the host file.
+if [ -e /run/artex-codex-host-auth.json ]; then
+    [ -f /run/artex-codex-host-auth.json ] || { echo "[artex] Codex auth mount is not a file" >&2; exit 1; }
+    mkdir -p -m 0700 /run/artex-codex
+    cp /run/artex-codex-host-auth.json /run/artex-codex/auth.json || exit 1
+    chmod 0600 /run/artex-codex/auth.json || exit 1
+    CODEX_HOME=/run/artex-codex
+    export CODEX_HOME
+fi
+
 MAX_DELAY=60
 
 child=0

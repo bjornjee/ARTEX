@@ -14,3 +14,7 @@ The container receives only a local gateway token; no OpenAI API key is required
 Stored `codex` profiles require this version or newer; older binaries reject the profile format.
 Codex completions currently arrive as one response, without live token streaming or usage counts.
 Rollback: select a supported profile, convert or remove `codex` rows, then restore the prior binary and gateway together.
+
+## Superseded
+The HTTP gateway transport was replaced by direct app-server stdio in
+[ADR 002](002-direct-codex-app-server.md).
